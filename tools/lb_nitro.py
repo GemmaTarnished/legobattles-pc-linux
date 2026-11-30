@@ -62,8 +62,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import lb_code  # noqa: E402
-
 BOM = 0xFEFF
 
 #: Container magic (as stored, reversed) -> the format's usual name.
@@ -385,7 +383,7 @@ def main(argv=None) -> int:
             pass
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--extract", default=lb_code.DEFAULT_EXTRACT)
+    ap.add_argument("--extract", default=os.path.join("out", "eur"))
     ap.add_argument("--tsv")
     args = ap.parse_args(argv)
 
