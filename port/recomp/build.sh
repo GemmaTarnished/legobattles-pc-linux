@@ -15,8 +15,11 @@ set -eu
 W="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 NDSRECOMP="${NDSRECOMP:-${LB_TOOLS:-$W/../../../tools}/ndsrecomp}"
 TREE="$W/port/recomp/tree"
-BUILD="$W/port/recomp/build"
-export PATH="/c/msys64/ucrt64/bin:$PATH"
+case "$(uname -s)" in
+    Linux*) BUILD="$W/port/recomp/build-linux"; EXE=nds_recompile ;;
+    *) BUILD="$W/port/recomp/build"; EXE=nds_recompile.exe
+       export PATH="/c/msys64/ucrt64/bin:$PATH" ;;
+esac
 
 [ -d "$NDSRECOMP/recompiler" ] || { echo "missing: $NDSRECOMP/recompiler"; exit 1; }
 
@@ -33,14 +36,18 @@ echo "  copied cmake recompiler"
 
 echo
 echo "== applying finder patch =="
-python "$W/port/recomp/apply_finder_patch.py" "$TREE/recompiler"
+python3 "$W/port/recomp/apply_finder_patch.py" "$TREE/recompiler"
 
 echo
 echo "== configuring =="
 mkdir -p "$BUILD"
+PLATFORM_ARGS=()
+if [ "$EXE" = nds_recompile.exe ]; then
+    PLATFORM_ARGS+=("-DCMAKE_CXX_COMPILER=/c/msys64/ucrt64/bin/g++.exe"
+                    "-DCMAKE_C_COMPILER=/c/msys64/ucrt64/bin/gcc.exe")
+fi
 cmake -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release \
-      -DCMAKE_CXX_COMPILER=/c/msys64/ucrt64/bin/g++.exe \
-      -DCMAKE_C_COMPILER=/c/msys64/ucrt64/bin/gcc.exe \
+      "${PLATFORM_ARGS[@]}" \
       -S "$TREE/recompiler" -B "$BUILD" > "$BUILD/configure.log" 2>&1 || {
     echo "configure FAILED - tail of $BUILD/configure.log:"
     tail -25 "$BUILD/configure.log"; exit 1; }
@@ -53,4 +60,4 @@ cmake --build "$BUILD" --target nds_recompile -j "${LB_JOBS:-6}" \
     echo "build FAILED - errors from $BUILD/build.log:"
     grep -iE "error" "$BUILD/build.log" | head -20; exit 1; }
 echo "  ok"
-ls -la "$BUILD/nds_recompile.exe"
+ls -la "$BUILD/$EXE"
